@@ -138,7 +138,14 @@ class CaptioningRNN:
         #                                                                          #
         # You also don't have to implement the backward pass.                      #
         ############################################################################
-        # 
+        h0 = features @ W_proj + b_proj
+        x = W_embed[captions_in]
+        if self.cell_type == 'rnn':
+            h = rnn_forward(x, h0, Wx, Wh, b)
+        else:
+            h = lstm_forward(x, h0, Wx, Wh, b)
+        scores = temporal_affine_forward(h, W_vocab, b_vocab)
+        loss = temporal_softmax_loss(scores, captions_out, mask)
         ############################################################################
         #                             END OF YOUR CODE                             #
         ############################################################################
@@ -202,7 +209,24 @@ class CaptioningRNN:
         # NOTE: we are still working over minibatches in this function. Also if   #
         # you are using an LSTM, initialize the first cell state to zeros.        #
         ###########################################################################
-        # 
+        start = torch.full((N,), self._start, dtype=torch.long, device=features.device)
+        captions_list = []
+
+        h0 = features @ W_proj + b_proj
+        embed_out = W_embed[start]
+        if self.cell_type == 'rnn':
+            h_prev = h0
+            embed_word = embed_out
+            for i in range(max_length):
+                rnn_out = rnn_step_forward(embed_word, h_prev, Wx, Wh, b)
+                vocab_score = rnn_out @ W_vocab + b_vocab
+                next_word = torch.argmax(vocab_score, dim=1)
+
+                captions_list.append(next_word)
+                h_prev = rnn_out
+                embed_word = W_embed[next_word]
+        captions = torch.stack(captions_list, dim=1)
+
         ############################################################################
         #                             END OF YOUR CODE                             #
         ############################################################################

@@ -43,7 +43,7 @@ def rnn_step_forward(x, prev_h, Wx, Wh, b):
     ##############################################################################
     # TODO: Implement a single forward step for the vanilla RNN.                 #
     ##############################################################################
-    # 
+    next_h = torch.tanh(x@Wx + prev_h@Wh + b)
     ##############################################################################
     #                               END OF YOUR CODE                             #
     ##############################################################################
@@ -73,7 +73,17 @@ def rnn_forward(x, h0, Wx, Wh, b):
     # input data. You should use the rnn_step_forward function that you defined  #
     # above. You can use a for loop to help compute the forward pass.            #
     ##############################################################################
-    # 
+    N, T, D = x.shape
+    H = h0.shape[1]
+
+    h_list = []
+    h_prev = h0
+    for i in range(T):
+        h_next = rnn_step_forward(x[:, i, :], h_prev, Wx, Wh, b)
+        h_prev = h_next
+        h_list.append(h_next)
+    
+    h = torch.stack(h_list, dim=1)
     ##############################################################################
     #                               END OF YOUR CODE                             #
     ##############################################################################
@@ -101,7 +111,7 @@ def word_embedding_forward(x, W):
     #                                                                            #
     # HINT: This can be done in one line using Pytorch's array indexing.         #
     ##############################################################################
-    # 
+    out = W[x]
     ##############################################################################
     #                               END OF YOUR CODE                             #
     ##############################################################################
@@ -192,8 +202,8 @@ def temporal_affine_forward(x, w, b):
     - out: Output data of shape (N, T, M)
     """
     N, T, D = x.shape
-    M = b.shape[0]
-    out = (x.reshape(N * T, D) @ w).reshape(N, T, M) + b
+    V = b.shape[0]
+    out = (x.reshape(N * T, D) @ w).reshape(N, T, V) + b
     return out
 
 
